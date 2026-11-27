@@ -5,3 +5,4 @@ venv/
 *.pyc
 .venv/
 compose-status.txt
+venv/
