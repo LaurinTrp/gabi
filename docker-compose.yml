@@ -1,3 +1,7 @@
+include:
+  - path: fetchers/docker-compose.yml
+    project_directory: .
+
 services:
   kafka:
     image: apache/kafka:3.8.0
