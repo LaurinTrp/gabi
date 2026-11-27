@@ -1,0 +1,27 @@
+# Overlay für ~/gabi/docker-compose.yml (Kafka muss kafka:9092 im Compose-Netz haben).
+# Auf dem Server, aus ~/gabi:
+#   docker compose -f docker-compose.yml -f fetchers/docker-compose.yml up -d --build
+services:
+  iris-fetcher:
+    build:
+      context: ./fetchers
+    command: ["iris"]
+    env_file:
+      - ./fetchers/.env
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - kafka
+    restart: unless-stopped
+
+  weather-fetcher:
+    build:
+      context: ./fetchers
+    command: ["weather"]
+    env_file:
+      - ./fetchers/.env
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - kafka
+    restart: unless-stopped

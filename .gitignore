@@ -1,0 +1,7 @@
+.env
+fetchers/.env
+venv/
+**/__pycache__/
+*.pyc
+.venv/
+compose-status.txt
