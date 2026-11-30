@@ -5,7 +5,7 @@ MASTER="${SPARK_MASTER_URL:-spark://spark-master:7077}"
 
 python3 - <<'PY'
 import os, socket, time
-raw = os.environ.get("SPARK_MASTER_URL", "spark://spark-master:7077").removeprefix("spark://")
+raw = os.environ.get("SPARK_MASTER_URL", "spark://spark-master:7077").split("://", 1)[-1]
 host, port_s = raw.split(":", 1)
 port = int(port_s)
 print(f"waiting for spark master {host}:{port}", flush=True)
