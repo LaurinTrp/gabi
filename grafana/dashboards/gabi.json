@@ -1,0 +1,366 @@
+{
+  "uid": "gabi-delays-weather",
+  "title": "GABI · Delays × Weather (Hamburg)",
+  "tags": ["gabi"],
+  "timezone": "Europe/Berlin",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": { "refresh_intervals": ["30s", "1m", "5m", "15m"] },
+  "schemaVersion": 39,
+  "templating": {
+    "list": [
+      {
+        "name": "station",
+        "label": "Station",
+        "type": "custom",
+        "query": "Hamburg Hbf,Hamburg Dammtor,Hamburg-Altona,Hamburg-Harburg,Hamburg Berliner Tor,Hamburg-Bergedorf,Hamburg-Neugraben,Hamburg-Hasselbrook,Hamburg-Ohlsdorf,Harburg Rathaus",
+        "multi": true,
+        "includeAll": true,
+        "current": { "text": ["All"], "value": ["$__all"] }
+      }
+    ]
+  },
+  "panels": [
+    { "type": "row", "title": "Live", "collapsed": false, "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "type": "stat",
+      "title": "Data age",
+      "description": "Seconds since the last OpenBoards fetch landed in ClickHouse. Ignores the station filter and time range.",
+      "gridPos": { "x": 0, "y": 1, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT dateDiff('second', max(fetched_at), now()) AS \"Data age\"\nFROM gabi.iris_stops"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "#0ca30c", "value": null },
+              { "color": "#fab219", "value": 300 },
+              { "color": "#d03b3b", "value": 900 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "value", "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } }
+    },
+    {
+      "type": "stat",
+      "title": "Train events",
+      "description": "Arrivals and departures with a planned time in the selected range (up to now).",
+      "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT count() AS \"Train events\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now()\n  AND station_name IN (${station:singlequote})"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
+      "options": { "colorMode": "none", "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } }
+    },
+    {
+      "type": "stat",
+      "title": "Avg delay",
+      "description": "Mean delay of non-cancelled events in the selected range.",
+      "gridPos": { "x": 8, "y": 1, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "m", "decimals": 1, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
+      "options": { "colorMode": "none", "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } }
+    },
+    {
+      "type": "stat",
+      "title": "Late (≥ 6 min)",
+      "description": "Share of non-cancelled events with a delay of 6 minutes or more (DB punctuality threshold).",
+      "gridPos": { "x": 12, "y": 1, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT countIf(delay_min >= 6) / countIf(delay_min IS NOT NULL) AS \"Late\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
+      "options": { "colorMode": "none", "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } }
+    },
+    {
+      "type": "stat",
+      "title": "Cancelled",
+      "description": "Share of events marked as cancelled in the selected range.",
+      "gridPos": { "x": 16, "y": 1, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT avg(cancelled) AS \"Cancelled\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now()\n  AND station_name IN (${station:singlequote})"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
+      "options": { "colorMode": "none", "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } }
+    },
+    {
+      "type": "stat",
+      "title": "Rain now",
+      "description": "Mean precipitation of the latest weather observation across the selected stations.",
+      "gridPos": { "x": 20, "y": 1, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT avg(precipitation_mm) AS \"Rain now\"\nFROM gabi.weather_observations FINAL\nWHERE observation_time = (SELECT max(observation_time) FROM gabi.weather_observations)\n  AND station_name IN (${station:singlequote})"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "lengthmm", "decimals": 1, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
+      "options": { "colorMode": "none", "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Average delay",
+      "gridPos": { "x": 0, "y": 5, "w": 24, "h": 8 },
+      "interval": "5m",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT $__timeInterval(assumeNotNull(planned_time)) AS time, avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})\nGROUP BY time\nORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m", "decimals": 1, "min": 0,
+          "color": { "mode": "fixed", "fixedColor": "#3987e5" },
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 8, "gradientMode": "none", "showPoints": "never", "spanNulls": false, "axisBorderShow": false }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "showLegend": false }, "tooltip": { "mode": "single", "sort": "none" } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Precipitation",
+      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 7 },
+      "interval": "15m",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT $__timeInterval(observation_time) AS time, avg(precipitation_mm) AS \"Precipitation\"\nFROM gabi.weather_observations FINAL\nWHERE $__timeFilter(observation_time)\n  AND station_name IN (${station:singlequote})\nGROUP BY time\nORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "lengthmm", "decimals": 1, "min": 0,
+          "color": { "mode": "fixed", "fixedColor": "#199e70" },
+          "custom": { "drawStyle": "bars", "lineWidth": 1, "fillOpacity": 80, "gradientMode": "none", "showPoints": "never", "barAlignment": 0, "axisBorderShow": false }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "showLegend": false }, "tooltip": { "mode": "single", "sort": "none" } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Wind gusts",
+      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 7 },
+      "interval": "15m",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT $__timeInterval(observation_time) AS time, avg(wind_gusts_kmh) AS \"Wind gusts\"\nFROM gabi.weather_observations FINAL\nWHERE $__timeFilter(observation_time)\n  AND station_name IN (${station:singlequote})\nGROUP BY time\nORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocitykmh", "decimals": 0, "min": 0,
+          "color": { "mode": "fixed", "fixedColor": "#199e70" },
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "gradientMode": "none", "showPoints": "never", "spanNulls": false, "axisBorderShow": false }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "showLegend": false }, "tooltip": { "mode": "single", "sort": "none" } }
+    },
+    { "type": "row", "title": "Weather impact (joined facts, nearest weather reading per train event)", "collapsed": false, "gridPos": { "x": 0, "y": 20, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "type": "barchart",
+      "title": "Avg delay by rain",
+      "gridPos": { "x": 0, "y": 21, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, precipitation_mm\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND precipitation_mm IS NOT NULL\n    AND station_name IN (${station:singlequote})\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(precipitation_mm = 0, 'Dry', precipitation_mm <= 0.5, 'Light ≤0.5 mm', precipitation_mm <= 2, 'Moderate ≤2 mm', 'Heavy >2 mm') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Rain\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(precipitation_mm)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "m", "decimals": 1, "min": 0, "color": { "mode": "fixed", "fixedColor": "#3987e5" }, "custom": { "fillOpacity": 90, "lineWidth": 0, "axisBorderShow": false } },
+        "overrides": []
+      },
+      "options": { "xField": "Rain", "orientation": "vertical", "showValue": "auto", "barWidth": 0.6, "groupWidth": 0.7, "legend": { "showLegend": false }, "tooltip": { "mode": "single" } }
+    },
+    {
+      "type": "barchart",
+      "title": "Avg delay by wind gusts",
+      "gridPos": { "x": 8, "y": 21, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, wind_gusts_kmh\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND wind_gusts_kmh IS NOT NULL\n    AND station_name IN (${station:singlequote})\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(wind_gusts_kmh < 20, 'Calm <20 km/h', wind_gusts_kmh < 40, 'Breezy 20–40', wind_gusts_kmh < 60, 'Strong 40–60', 'Storm ≥60') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Gusts\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(wind_gusts_kmh)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "m", "decimals": 1, "min": 0, "color": { "mode": "fixed", "fixedColor": "#3987e5" }, "custom": { "fillOpacity": 90, "lineWidth": 0, "axisBorderShow": false } },
+        "overrides": []
+      },
+      "options": { "xField": "Gusts", "orientation": "vertical", "showValue": "auto", "barWidth": 0.6, "groupWidth": 0.7, "legend": { "showLegend": false }, "tooltip": { "mode": "single" } }
+    },
+    {
+      "type": "barchart",
+      "title": "Avg delay by visibility",
+      "gridPos": { "x": 16, "y": 21, "w": 8, "h": 8 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, visibility_m\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND visibility_m IS NOT NULL\n    AND station_name IN (${station:singlequote})\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(visibility_m < 1000, 'Fog <1 km', visibility_m < 5000, 'Hazy 1–5 km', visibility_m < 20000, 'Fair 5–20 km', 'Clear ≥20 km') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Visibility\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(visibility_m)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "m", "decimals": 1, "min": 0, "color": { "mode": "fixed", "fixedColor": "#3987e5" }, "custom": { "fillOpacity": 90, "lineWidth": 0, "axisBorderShow": false } },
+        "overrides": []
+      },
+      "options": { "xField": "Visibility", "orientation": "vertical", "showValue": "auto", "barWidth": 0.6, "groupWidth": 0.7, "legend": { "showLegend": false }, "tooltip": { "mode": "single" } }
+    },
+    { "type": "row", "title": "Stations", "collapsed": false, "gridPos": { "x": 0, "y": 29, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "type": "barchart",
+      "title": "Avg delay by station",
+      "gridPos": { "x": 0, "y": 30, "w": 9, "h": 11 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT station_name AS \"Station\", avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})\nGROUP BY station_name\nORDER BY \"Avg delay\" DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "m", "decimals": 1, "min": 0, "color": { "mode": "fixed", "fixedColor": "#3987e5" }, "custom": { "fillOpacity": 90, "lineWidth": 0, "axisBorderShow": false } },
+        "overrides": []
+      },
+      "options": { "xField": "Station", "orientation": "horizontal", "showValue": "auto", "barWidth": 0.7, "groupWidth": 0.7, "legend": { "showLegend": false }, "tooltip": { "mode": "single" } }
+    },
+    {
+      "type": "table",
+      "title": "Live board (−15 min … +60 min)",
+      "gridPos": { "x": 9, "y": 30, "w": 15, "h": 11 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT\n  planned_time AS \"Planned\",\n  changed_time AS \"Expected\",\n  station_name AS \"Station\",\n  event AS \"Type\",\n  line AS \"Line\",\n  if(event = 'arrival', origin, destination) AS \"From / to\",\n  coalesce(changed_platform, planned_platform) AS \"Platform\",\n  delay_min AS \"Delay\",\n  if(cancelled = 1, 'Cancelled', '') AS \"Status\"\nFROM gabi.iris_stops FINAL\nWHERE planned_time BETWEEN now() - INTERVAL 15 MINUTE AND now() + INTERVAL 60 MINUTE\n  AND station_name IN (${station:singlequote})\nORDER BY planned_time\nLIMIT 300"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "auto", "cellOptions": { "type": "auto" } } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Planned" }, "properties": [ { "id": "unit", "value": "time:HH:mm" }, { "id": "custom.width", "value": 80 } ] },
+          { "matcher": { "id": "byName", "options": "Expected" }, "properties": [ { "id": "unit", "value": "time:HH:mm" }, { "id": "custom.width", "value": 90 } ] },
+          { "matcher": { "id": "byName", "options": "Type" }, "properties": [ { "id": "custom.width", "value": 95 } ] },
+          { "matcher": { "id": "byName", "options": "Platform" }, "properties": [ { "id": "custom.width", "value": 80 } ] },
+          {
+            "matcher": { "id": "byName", "options": "Delay" },
+            "properties": [
+              { "id": "unit", "value": "m" },
+              { "id": "decimals", "value": 0 },
+              { "id": "custom.width", "value": 80 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "color", "value": { "mode": "thresholds" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [ { "color": "#0ca30c", "value": null }, { "color": "#fab219", "value": 6 }, { "color": "#d03b3b", "value": 16 } ] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Status" },
+            "properties": [
+              { "id": "custom.width", "value": 100 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "mappings", "value": [ { "type": "value", "options": { "Cancelled": { "text": "✕ Cancelled", "color": "#d03b3b", "index": 0 } } } ] }
+            ]
+          }
+        ]
+      },
+      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false } }
+    },
+    { "type": "row", "title": "Data quality (Spark batches)", "collapsed": false, "gridPos": { "x": 0, "y": 41, "w": 24, "h": 1 }, "panels": [] },
+    {
+      "type": "timeseries",
+      "title": "Data quality rates",
+      "gridPos": { "x": 0, "y": 42, "w": 24, "h": 7 },
+      "interval": "5m",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT $__timeInterval(checked_at) AS time,\n  avgIf(value, metric = 'iris_delay_null_rate') AS \"Delay missing\",\n  avgIf(value, metric = 'delay_outlier_rate_gt_180') AS \"Delay > 180 min\",\n  avgIf(value, metric = 'weather_precip_null_rate') AS \"Precipitation missing\"\nFROM gabi.dq_metrics\nWHERE $__timeFilter(checked_at)\nGROUP BY time\nORDER BY time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit", "decimals": 1, "min": 0,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "gradientMode": "none", "showPoints": "never", "spanNulls": true, "axisBorderShow": false }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Delay missing" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } } ] },
+          { "matcher": { "id": "byName", "options": "Delay > 180 min" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d95926" } } ] },
+          { "matcher": { "id": "byName", "options": "Precipitation missing" }, "properties": [ { "id": "color", "value": { "mode": "fixed", "fixedColor": "#199e70" } } ] }
+        ]
+      },
+      "options": { "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi", "sort": "desc" } }
+    }
+  ]
+}
