@@ -112,6 +112,31 @@ services:
       - lake-data:/lake
     restart: unless-stopped
 
+  # One-off: docker compose run --rm spark-backfill
+  spark-backfill:
+    <<: *gabi-spark
+    profiles: ["backfill"]
+    user: root
+    entrypoint:
+      [
+        "/opt/spark/bin/spark-submit",
+        "--master",
+        "local[*]",
+        "--driver-memory",
+        "${SPARK_BACKFILL_MEMORY:-3g}",
+        "/opt/gabi/jobs/backfill_raw.py",
+      ]
+    depends_on:
+      - clickhouse
+    environment:
+      RAW_BASE: /raw
+      CLICKHOUSE_URL: jdbc:clickhouse://clickhouse:8123/gabi
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-gabi}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me}
+      JOIN_LOOKBACK_MINUTES: ${JOIN_LOOKBACK_MINUTES:-30}
+    volumes:
+      - ${DATA_DIR:-/data}/raw:/raw:ro
+
 volumes:
   lake-data:
   spark-data:

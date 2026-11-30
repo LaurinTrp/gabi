@@ -162,21 +162,9 @@ def write_dq(spark: SparkSession, rows: list[dict]) -> None:
     write_jdbc(spark.createDataFrame(rows), "gabi.dq_metrics")
 
 
-def main() -> None:
-    lookback = int(env("JOIN_LOOKBACK_MINUTES", "30"))
-    lake = env("LAKE_BASE", "s3a://gabi/lake").rstrip("/")
-    # Local checkpoints are more reliable on first boot than S3A.
-    checkpoint = env("CHECKPOINT_BASE", "/checkpoints").rstrip("/")
-
-    spark = build_spark()
-    spark.sparkContext.setLogLevel(env("SPARK_LOG_LEVEL", "WARN"))
-
-    iris = parse_iris(kafka_stream(spark, env("KAFKA_TOPIC_IRIS", "iris.stops"))).alias("i")
-    weather = parse_weather(
-        kafka_stream(spark, env("KAFKA_TOPIC_WEATHER", "weather.observations"))
-    ).alias("w")
-
-    joined = (
+def join_facts(iris: DataFrame, weather: DataFrame, lookback: int) -> DataFrame:
+    iris, weather = iris.alias("i"), weather.alias("w")
+    return (
         iris.join(
             weather,
             on=(
@@ -220,7 +208,9 @@ def main() -> None:
         )
     )
 
-    iris_out = iris.select(
+
+def iris_rows(iris: DataFrame) -> DataFrame:
+    return iris.select(
         F.col("source"),
         F.col("fetched_at_ts").alias("fetched_at"),
         F.col("station_eva"),
@@ -247,7 +237,9 @@ def main() -> None:
         F.col("kafka_offset"),
     )
 
-    weather_out = weather.select(
+
+def weather_rows(weather: DataFrame) -> DataFrame:
+    return weather.select(
         F.col("source"),
         F.col("fetched_at_ts").alias("fetched_at"),
         F.col("station_eva"),
@@ -270,6 +262,22 @@ def main() -> None:
         F.col("kafka_partition"),
         F.col("kafka_offset"),
     )
+
+
+def main() -> None:
+    lookback = int(env("JOIN_LOOKBACK_MINUTES", "30"))
+    lake = env("LAKE_BASE", "s3a://gabi/lake").rstrip("/")
+    # Local checkpoints are more reliable on first boot than S3A.
+    checkpoint = env("CHECKPOINT_BASE", "/checkpoints").rstrip("/")
+
+    spark = build_spark()
+    spark.sparkContext.setLogLevel(env("SPARK_LOG_LEVEL", "WARN"))
+
+    iris = parse_iris(kafka_stream(spark, env("KAFKA_TOPIC_IRIS", "iris.stops")))
+    weather = parse_weather(kafka_stream(spark, env("KAFKA_TOPIC_WEATHER", "weather.observations")))
+    joined = join_facts(iris, weather, lookback)
+    iris_out = iris_rows(iris)
+    weather_out = weather_rows(weather)
 
     def iris_batch(df: DataFrame, batch_id: int) -> None:
         df.persist()
