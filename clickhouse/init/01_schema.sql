@@ -6,7 +6,7 @@ CREATE DATABASE IF NOT EXISTS gabi;
 CREATE TABLE IF NOT EXISTS gabi.iris_stops
 (
     source String,
-    fetched_at DateTime64(3, 'Europe/Berlin'),
+    fetched_at DateTime64(3),
     station_eva String,
     station_name String,
     role LowCardinality(String),
@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS gabi.iris_stops
     number Nullable(String),
     line Nullable(String),
     event LowCardinality(String),
-    planned_time Nullable(DateTime('Europe/Berlin')),
-    changed_time Nullable(DateTime('Europe/Berlin')),
+    planned_time Nullable(DateTime),
+    changed_time Nullable(DateTime),
     delay_min Nullable(Int32),
     planned_platform Nullable(String),
     changed_platform Nullable(String),
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS gabi.iris_stops
     destination Nullable(String),
     kafka_partition Int32,
     kafka_offset Int64,
-    ingested_at DateTime64(3, 'Europe/Berlin') DEFAULT now64(3)
+    ingested_at DateTime64(3) DEFAULT now64(3)
 )
 ENGINE = ReplacingMergeTree(ingested_at)
 PARTITION BY toYYYYMM(coalesce(planned_time, fetched_at))
@@ -38,13 +38,13 @@ ORDER BY (station_eva, stop_id, event, coalesce(planned_time, fetched_at));
 CREATE TABLE IF NOT EXISTS gabi.weather_observations
 (
     source String,
-    fetched_at DateTime64(3, 'Europe/Berlin'),
+    fetched_at DateTime64(3),
     station_eva String,
     station_name String,
     role LowCardinality(String),
     latitude Float64,
     longitude Float64,
-    observation_time DateTime('Europe/Berlin'),
+    observation_time DateTime,
     temperature_c Nullable(Float64),
     relative_humidity_pct Nullable(Float64),
     precipitation_mm Nullable(Float64),
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS gabi.weather_observations
     visibility_m Nullable(Float64),
     kafka_partition Int32,
     kafka_offset Int64,
-    ingested_at DateTime64(3, 'Europe/Berlin') DEFAULT now64(3)
+    ingested_at DateTime64(3) DEFAULT now64(3)
 )
 ENGINE = ReplacingMergeTree(ingested_at)
 PARTITION BY toYYYYMM(observation_time)
@@ -72,12 +72,12 @@ CREATE TABLE IF NOT EXISTS gabi.delay_weather_fact
     stop_id String,
     event LowCardinality(String),
     line Nullable(String),
-    planned_time Nullable(DateTime('Europe/Berlin')),
-    changed_time Nullable(DateTime('Europe/Berlin')),
-    event_time DateTime('Europe/Berlin'),
+    planned_time Nullable(DateTime),
+    changed_time Nullable(DateTime),
+    event_time DateTime,
     delay_min Nullable(Int32),
     cancelled UInt8,
-    observation_time DateTime('Europe/Berlin'),
+    observation_time DateTime,
     temperature_c Nullable(Float64),
     precipitation_mm Nullable(Float64),
     rain_mm Nullable(Float64),
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS gabi.delay_weather_fact
     visibility_m Nullable(Float64),
     weather_offset_min Int32,
     batch_id Int64,
-    computed_at DateTime64(3, 'Europe/Berlin') DEFAULT now64(3)
+    computed_at DateTime64(3) DEFAULT now64(3)
 )
 ENGINE = MergeTree
 PARTITION BY toYYYYMM(event_time)
@@ -97,7 +97,7 @@ ORDER BY (station_eva, event_time, stop_id, event);
 CREATE TABLE IF NOT EXISTS gabi.dq_metrics
 (
     batch_id Int64,
-    checked_at DateTime64(3, 'Europe/Berlin') DEFAULT now64(3),
+    checked_at DateTime64(3) DEFAULT now64(3),
     metric LowCardinality(String),
     value Float64,
     details String DEFAULT ''
