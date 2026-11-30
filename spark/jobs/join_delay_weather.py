@@ -103,8 +103,9 @@ def parse_iris(raw: DataFrame) -> DataFrame:
         F.col("offset").cast(LongType()).alias("kafka_offset"),
     ).select("j.*", "kafka_partition", "kafka_offset")
 
-    planned = F.to_timestamp("planned_time")
-    changed = F.to_timestamp("changed_time")
+    # Fetchers emit "2026-11-30T14:05+01:00"; Spark's default cast rejects an offset without seconds.
+    planned = F.to_timestamp("planned_time", "yyyy-MM-dd'T'HH:mmXXX")
+    changed = F.to_timestamp("changed_time", "yyyy-MM-dd'T'HH:mmXXX")
     return (
         parsed.withColumn("planned_time_ts", planned)
         .withColumn("changed_time_ts", changed)
