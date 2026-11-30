@@ -1,6 +1,4 @@
-# Overlay für ~/gabi/docker-compose.yml (Kafka muss kafka:9092 im Compose-Netz haben).
-# Auf dem Server, aus ~/gabi:
-#   docker compose -f docker-compose.yml -f fetchers/docker-compose.yml up -d --build
+# Wird von der Root-docker-compose.yml eingebunden (Kafka muss kafka:9092 im Compose-Netz haben).
 services:
   iris-fetcher:
     build:

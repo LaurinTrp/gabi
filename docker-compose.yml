@@ -1,6 +1,8 @@
 include:
   - path: fetchers/docker-compose.yml
     project_directory: .
+  - path: analytics/docker-compose.yml
+    project_directory: .
 
 # Persistent data lives on the host under ${DATA_DIR:-/data}:
 #   kafka/  postgres/  clickhouse/  raw/<topic>/<YYYY-MM-DD>.jsonl (fetcher archive)
@@ -86,6 +88,7 @@ services:
       CLICKHOUSE_USER: gabi
       CLICKHOUSE_PASSWORD: change_me
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+      TZ: Europe/Berlin
     ulimits:
       nofile:
         soft: 262144
@@ -95,4 +98,5 @@ services:
         condition: service_completed_successfully
     volumes:
       - ${DATA_DIR:-/data}/clickhouse:/var/lib/clickhouse
+      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
     restart: unless-stopped

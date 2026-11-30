@@ -20,14 +20,6 @@ set -euo pipefail
 cd ${REMOTE}
 chmod +x scripts/*.sh spark/entrypoint.sh || true
 ./scripts/apply_clickhouse_schema.sh
-docker compose \\
-  -f docker-compose.yml \\
-  -f fetchers/docker-compose.yml \\
-  -f analytics/docker-compose.yml \\
-  up -d --build
-docker compose \\
-  -f docker-compose.yml \\
-  -f fetchers/docker-compose.yml \\
-  -f analytics/docker-compose.yml \\
-  ps
+docker compose up -d --build
+docker compose ps
 EOF

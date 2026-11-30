@@ -7,11 +7,7 @@
 curl -sS -u gabi:change_me 'http://127.0.0.1:8123/?multiquery=1' \
   --data-binary @clickhouse/init/01_schema.sql
 
-docker compose \
-  -f docker-compose.yml \
-  -f fetchers/docker-compose.yml \
-  -f analytics/docker-compose.yml \
-  up -d --build
+docker compose up -d --build
 ```
 
 UIs (nur localhost auf dem Server):
@@ -26,7 +22,7 @@ UIs (nur localhost auf dem Server):
 ## Smoke checks
 
 ```bash
-docker compose -f docker-compose.yml -f fetchers/docker-compose.yml -f analytics/docker-compose.yml ps
+docker compose ps
 docker logs -f spark-join
 curl -sS -u gabi:change_me 'http://127.0.0.1:8123/?query=SELECT%20metric%2C%20value%2C%20checked_at%20FROM%20gabi.dq_metrics%20ORDER%20BY%20checked_at%20DESC%20LIMIT%2020'
 curl -sS -u gabi:change_me 'http://127.0.0.1:8123/?query=SELECT%20count()%2C%20avg(delay_min)%20FROM%20gabi.delay_weather_fact'
@@ -35,9 +31,7 @@ curl -sS -u gabi:change_me 'http://127.0.0.1:8123/?query=SELECT%20count()%2C%20a
 `STARTING_OFFSETS=latest` (Default): Fact-Tabelle füllt sich erst, wenn neue IRIS- und Wetter-Events im Join-Fenster liegen. Für Backfill (Retention ≤72h):
 
 ```bash
-SPARK_STARTING_OFFSETS=earliest docker compose \
-  -f docker-compose.yml -f fetchers/docker-compose.yml -f analytics/docker-compose.yml \
-  up -d spark-join
+SPARK_STARTING_OFFSETS=earliest docker compose up -d spark-join
 ```
 
 Danach Checkpoints unter Volume `spark-checkpoints` ggf. leeren, wenn Offsets neu gesetzt werden sollen.

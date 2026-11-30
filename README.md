@@ -7,13 +7,11 @@ Siehe [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Stack starten
 
 ```bash
-# Fetchers + Basis
-docker compose -f docker-compose.yml -f fetchers/docker-compose.yml up -d --build
-
-# Analytics (Spark / MinIO / Join)
 ./scripts/apply_clickhouse_schema.sh
-docker compose -f docker-compose.yml -f fetchers/docker-compose.yml -f analytics/docker-compose.yml up -d --build
+docker compose up -d --build
 ```
+
+Die Root-`docker-compose.yml` bindet Fetcher und Analytics ein; der Deploy-Workflow startet bei jedem Push auf `main` den kompletten Stack.
 
 Details: [analytics/README.md](analytics/README.md), [fetchers/README.md](fetchers/README.md).
 # deploy test Fri Nov 30 13:51

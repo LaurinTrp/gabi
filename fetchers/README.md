@@ -33,7 +33,7 @@ python -m gabi_fetchers weather --once --dry-run
 ## Auf dem Server
 
 ```bash
-docker compose -f docker-compose.yml -f fetchers/docker-compose.yml up -d --build
+docker compose up -d --build
 ```
 
 ## Ereignis

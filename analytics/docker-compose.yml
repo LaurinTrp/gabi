@@ -1,10 +1,4 @@
-# Overlay: Spark cluster (apache/spark), local Parquet lake, join job.
-# From ~/gabi:
-#   docker compose \
-#     -f docker-compose.yml \
-#     -f fetchers/docker-compose.yml \
-#     -f analytics/docker-compose.yml \
-#     up -d --build
+# Spark cluster, local Parquet lake, join job. Included by the root docker-compose.yml.
 
 x-gabi-spark: &gabi-spark
   build:
@@ -12,10 +6,6 @@ x-gabi-spark: &gabi-spark
   image: gabi-spark:3.5
 
 services:
-  clickhouse:
-    volumes:
-      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
-
   spark-master:
     <<: *gabi-spark
     container_name: spark-master
