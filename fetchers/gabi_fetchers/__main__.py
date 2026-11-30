@@ -49,7 +49,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     settings = Settings.from_env()
     stations = load_stations()
-    publisher = publisher_for(bootstrap=settings.kafka_bootstrap, dry_run=args.dry_run)
+    publisher = publisher_for(
+        bootstrap=settings.kafka_bootstrap,
+        dry_run=args.dry_run,
+        archive_dir=settings.archive_dir,
+    )
 
     if args.command in ("iris", "boards"):
         settings.require_db_credentials()

@@ -10,6 +10,9 @@ services:
       - ./fetchers/.env
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ARCHIVE_DIR: /data/raw
+    volumes:
+      - ${DATA_DIR:-/data}/raw:/data/raw
     depends_on:
       - kafka
     restart: unless-stopped
@@ -22,6 +25,9 @@ services:
       - ./fetchers/.env
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ARCHIVE_DIR: /data/raw
+    volumes:
+      - ${DATA_DIR:-/data}/raw:/data/raw
     depends_on:
       - kafka
     restart: unless-stopped

@@ -1,8 +1,12 @@
+import json
+import tempfile
 import unittest
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from gabi_fetchers.openboards import record_from_entry, records_from_payload
+from gabi_fetchers.publish import JsonlArchivePublisher
 from gabi_fetchers.stations import Station, load_stations
 from gabi_fetchers.weather import observations_from_payload
 
@@ -98,6 +102,27 @@ class WeatherTest(unittest.TestCase):
         self.assertEqual(rows[0]["temperature_c"], 1.6)
         self.assertEqual(rows[1]["precipitation_mm"], 0.4)
         self.assertEqual(rows[1]["station_name"], "Hamburg-Harburg")
+
+
+class JsonlArchiveTest(unittest.TestCase):
+    def test_appends_one_line_per_record_per_topic(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = JsonlArchivePublisher(tmp)
+            archive.publish("iris.stops", "a", {"delay_min": 3, "origin": "Lüneburg"})
+            archive.publish("iris.stops", "b", {"delay_min": 0})
+            archive.publish("weather.observations", "c", {"temperature_c": 1.5})
+            archive.flush()
+            archive.close()
+
+            iris_files = list(Path(tmp, "iris.stops").glob("*.jsonl"))
+            self.assertEqual(len(iris_files), 1)
+            lines = iris_files[0].read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 2)
+            self.assertEqual(
+                json.loads(lines[0]),
+                {"topic": "iris.stops", "key": "a", "delay_min": 3, "origin": "Lüneburg"},
+            )
+            self.assertEqual(len(list(Path(tmp, "weather.observations").glob("*.jsonl"))), 1)
 
 
 if __name__ == "__main__":

@@ -2,10 +2,28 @@ include:
   - path: fetchers/docker-compose.yml
     project_directory: .
 
+# Persistent data lives on the host under ${DATA_DIR:-/data}:
+#   kafka/  postgres/  clickhouse/  raw/<topic>/<YYYY-MM-DD>.jsonl (fetcher archive)
 services:
+  # Creates the host directories and hands kafka/ to the image's non-root user (uid 1000).
+  data-init:
+    image: busybox:1.36
+    container_name: data-init
+    user: root
+    command:
+      - sh
+      - -c
+      - mkdir -p /data/kafka /data/postgres /data/clickhouse /data/raw && chown -R 1000:1000 /data/kafka
+    volumes:
+      - ${DATA_DIR:-/data}:/data
+    restart: "no"
+
   kafka:
     image: apache/kafka:3.8.0
     container_name: kafka
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:9094:9094"
     environment:
@@ -23,8 +41,10 @@ services:
       KAFKA_NUM_PARTITIONS: 3
       KAFKA_LOG_RETENTION_HOURS: 72
       KAFKA_HEAP_OPTS: "-Xms512m -Xmx1g"
+      # Without this the image writes to /tmp/kraft-combined-logs and ignores the mount below.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
-      - kafka-data:/var/lib/kafka/data
+      - ${DATA_DIR:-/data}/kafka:/var/lib/kafka/data
     restart: unless-stopped
 
   kafka-ui:
@@ -48,8 +68,11 @@ services:
       POSTGRES_USER: gabi
       POSTGRES_PASSWORD: change_me
       POSTGRES_DB: gabi
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
     volumes:
-      - pg-data:/var/lib/postgresql/data
+      - ${DATA_DIR:-/data}/postgres:/var/lib/postgresql/data
     restart: unless-stopped
 
   clickhouse:
@@ -67,11 +90,9 @@ services:
       nofile:
         soft: 262144
         hard: 262144
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
     volumes:
-      - ch-data:/var/lib/clickhouse
+      - ${DATA_DIR:-/data}/clickhouse:/var/lib/clickhouse
     restart: unless-stopped
-
-volumes:
-  kafka-data:
-  pg-data:
-  ch-data:

@@ -21,6 +21,7 @@ class Settings:
     iris_poll_seconds: int
     openboards_window_minutes: int
     weather_poll_seconds: int
+    archive_dir: str
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -33,6 +34,7 @@ class Settings:
             iris_poll_seconds=_env_int("IRIS_POLL_SECONDS", 60),
             openboards_window_minutes=_env_int("OPENBOARDS_WINDOW_MINUTES", 90),
             weather_poll_seconds=_env_int("WEATHER_POLL_SECONDS", 600),
+            archive_dir=os.environ.get("ARCHIVE_DIR", "").strip(),
         )
 
     def require_db_credentials(self) -> None:
