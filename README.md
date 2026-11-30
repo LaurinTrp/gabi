@@ -16,4 +16,4 @@ docker compose -f docker-compose.yml -f fetchers/docker-compose.yml -f analytics
 ```
 
 Details: [analytics/README.md](analytics/README.md), [fetchers/README.md](fetchers/README.md).
-# deploy test Fri Nov 27 17:21:37 CET 2026
+# deploy test Fri Nov 30
