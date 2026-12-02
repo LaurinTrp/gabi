@@ -67,6 +67,9 @@ services:
     volumes:
       - spark-data:/opt/spark/work
       - lake-data:/lake
+      # Executors write the stream-join state store here; it must be the same volume as
+      # spark-join's /checkpoints, or state lands in the throwaway container layer.
+      - spark-checkpoints:/checkpoints
     restart: unless-stopped
 
   spark-worker-2:
@@ -97,6 +100,9 @@ services:
     volumes:
       - spark-data:/opt/spark/work
       - lake-data:/lake
+      # Executors write the stream-join state store here; it must be the same volume as
+      # spark-join's /checkpoints, or state lands in the throwaway container layer.
+      - spark-checkpoints:/checkpoints
     restart: unless-stopped
 
   spark-join:

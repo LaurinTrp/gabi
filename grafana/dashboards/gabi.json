@@ -19,6 +19,25 @@
         "multi": true,
         "includeAll": true,
         "current": { "text": ["All"], "value": ["$__all"] }
+      },
+      {
+        "name": "line",
+        "label": "Line",
+        "description": "Lines seen at the selected stations in the last 30 days. Weather panels ignore this filter.",
+        "type": "query",
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
+        "query": {
+          "refId": "line",
+          "editorType": "sql", "format": 1, "queryType": "table",
+          "rawSql": "SELECT DISTINCT line\nFROM gabi.iris_stops\nWHERE line IS NOT NULL AND line != ''\n  AND station_name IN (${station:singlequote})\n  AND fetched_at > now() - INTERVAL 30 DAY\nORDER BY line"
+        },
+        "definition": "SELECT DISTINCT line FROM gabi.iris_stops (selected stations, last 30 days)",
+        "refresh": 1,
+        "sort": 7,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all'",
+        "current": { "text": ["All"], "value": ["$__all"] }
       }
     ]
   },
@@ -67,7 +86,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "SELECT count() AS \"Train events\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now()\n  AND station_name IN (${station:singlequote})"
+          "rawSql": "SELECT count() AS \"Train events\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now()\n  AND station_name IN (${station:singlequote})\n  AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))"
         }
       ],
       "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
@@ -84,7 +103,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "SELECT avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})"
+          "rawSql": "SELECT avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})\n  AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))"
         }
       ],
       "fieldConfig": { "defaults": { "unit": "m", "decimals": 1, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
@@ -101,7 +120,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "SELECT countIf(delay_min >= 6) / countIf(delay_min IS NOT NULL) AS \"Late\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})"
+          "rawSql": "SELECT countIf(delay_min >= 6) / countIf(delay_min IS NOT NULL) AS \"Late\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})\n  AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))"
         }
       ],
       "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
@@ -118,7 +137,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "SELECT avg(cancelled) AS \"Cancelled\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now()\n  AND station_name IN (${station:singlequote})"
+          "rawSql": "SELECT avg(cancelled) AS \"Cancelled\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now()\n  AND station_name IN (${station:singlequote})\n  AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))"
         }
       ],
       "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1, "color": { "mode": "fixed", "fixedColor": "text" } }, "overrides": [] },
@@ -152,7 +171,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "SELECT $__timeInterval(assumeNotNull(planned_time)) AS time, avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})\nGROUP BY time\nORDER BY time"
+          "rawSql": "SELECT $__timeInterval(assumeNotNull(planned_time)) AS time, avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})\n  AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))\nGROUP BY time\nORDER BY time"
         }
       ],
       "fieldConfig": {
@@ -224,7 +243,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, precipitation_mm\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND precipitation_mm IS NOT NULL\n    AND station_name IN (${station:singlequote})\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(precipitation_mm = 0, 'Dry', precipitation_mm <= 0.5, 'Light ≤0.5 mm', precipitation_mm <= 2, 'Moderate ≤2 mm', 'Heavy >2 mm') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Rain\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(precipitation_mm)"
+          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, precipitation_mm\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND precipitation_mm IS NOT NULL\n    AND station_name IN (${station:singlequote})\n    AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(precipitation_mm = 0, 'Dry', precipitation_mm <= 0.5, 'Light ≤0.5 mm', precipitation_mm <= 2, 'Moderate ≤2 mm', 'Heavy >2 mm') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Rain\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(precipitation_mm)"
         }
       ],
       "fieldConfig": {
@@ -243,7 +262,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, wind_gusts_kmh\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND wind_gusts_kmh IS NOT NULL\n    AND station_name IN (${station:singlequote})\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(wind_gusts_kmh < 20, 'Calm <20 km/h', wind_gusts_kmh < 40, 'Breezy 20–40', wind_gusts_kmh < 60, 'Strong 40–60', 'Storm ≥60') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Gusts\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(wind_gusts_kmh)"
+          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, wind_gusts_kmh\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND wind_gusts_kmh IS NOT NULL\n    AND station_name IN (${station:singlequote})\n    AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(wind_gusts_kmh < 20, 'Calm <20 km/h', wind_gusts_kmh < 40, 'Breezy 20–40', wind_gusts_kmh < 60, 'Strong 40–60', 'Storm ≥60') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Gusts\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(wind_gusts_kmh)"
         }
       ],
       "fieldConfig": {
@@ -262,7 +281,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, visibility_m\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND visibility_m IS NOT NULL\n    AND station_name IN (${station:singlequote})\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(visibility_m < 1000, 'Fog <1 km', visibility_m < 5000, 'Hazy 1–5 km', visibility_m < 20000, 'Fair 5–20 km', 'Clear ≥20 km') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Visibility\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(visibility_m)"
+          "rawSql": "WITH f AS (\n  SELECT station_eva, stop_id, event, delay_min, visibility_m\n  FROM gabi.delay_weather_fact\n  WHERE $__timeFilter(event_time) AND cancelled = 0 AND delay_min IS NOT NULL AND visibility_m IS NOT NULL\n    AND station_name IN (${station:singlequote})\n    AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))\n  ORDER BY abs(weather_offset_min)\n  LIMIT 1 BY station_eva, stop_id, event\n)\nSELECT\n  multiIf(visibility_m < 1000, 'Fog <1 km', visibility_m < 5000, 'Hazy 1–5 km', visibility_m < 20000, 'Fair 5–20 km', 'Clear ≥20 km') AS bucket,\n  concat(bucket, ' · n=', toString(count())) AS \"Visibility\",\n  avg(delay_min) AS \"Avg delay\"\nFROM f\nGROUP BY bucket\nORDER BY min(visibility_m)"
         }
       ],
       "fieldConfig": {
@@ -282,7 +301,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "SELECT station_name AS \"Station\", avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})\nGROUP BY station_name\nORDER BY \"Avg delay\" DESC"
+          "rawSql": "SELECT station_name AS \"Station\", avg(delay_min) AS \"Avg delay\"\nFROM gabi.iris_stops FINAL\nWHERE $__timeFilter(planned_time) AND planned_time <= now() AND cancelled = 0\n  AND station_name IN (${station:singlequote})\n  AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))\nGROUP BY station_name\nORDER BY \"Avg delay\" DESC"
         }
       ],
       "fieldConfig": {
@@ -301,7 +320,7 @@
           "refId": "A",
           "datasource": { "type": "grafana-clickhouse-datasource", "uid": "gabi-clickhouse" },
           "editorType": "sql", "format": 1, "queryType": "table",
-          "rawSql": "SELECT\n  planned_time AS \"Planned\",\n  changed_time AS \"Expected\",\n  station_name AS \"Station\",\n  event AS \"Type\",\n  line AS \"Line\",\n  if(event = 'arrival', origin, destination) AS \"From / to\",\n  coalesce(changed_platform, planned_platform) AS \"Platform\",\n  delay_min AS \"Delay\",\n  if(cancelled = 1, 'Cancelled', '') AS \"Status\"\nFROM gabi.iris_stops FINAL\nWHERE planned_time BETWEEN now() - INTERVAL 15 MINUTE AND now() + INTERVAL 60 MINUTE\n  AND station_name IN (${station:singlequote})\nORDER BY planned_time\nLIMIT 300"
+          "rawSql": "SELECT\n  planned_time AS \"Planned\",\n  changed_time AS \"Expected\",\n  station_name AS \"Station\",\n  event AS \"Type\",\n  line AS \"Line\",\n  if(event = 'arrival', origin, destination) AS \"From / to\",\n  coalesce(changed_platform, planned_platform) AS \"Platform\",\n  delay_min AS \"Delay\",\n  if(cancelled = 1, 'Cancelled', '') AS \"Status\"\nFROM gabi.iris_stops FINAL\nWHERE planned_time BETWEEN now() - INTERVAL 15 MINUTE AND now() + INTERVAL 60 MINUTE\n  AND station_name IN (${station:singlequote})\n  AND ('__all' IN (${line:singlequote}) OR line IN (${line:singlequote}))\nORDER BY planned_time\nLIMIT 300"
         }
       ],
       "fieldConfig": {
