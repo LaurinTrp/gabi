@@ -1,4 +1,12 @@
 # Wird von der Root-docker-compose.yml eingebunden (Kafka muss kafka:9092 im Compose-Netz haben).
+
+# Anchors don't cross include boundaries, so this mirrors the root file's log rotation.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   iris-fetcher:
     build:
@@ -14,6 +22,7 @@ services:
     depends_on:
       - kafka
     restart: unless-stopped
+    logging: *default-logging
 
   weather-fetcher:
     build:
@@ -29,3 +38,4 @@ services:
     depends_on:
       - kafka
     restart: unless-stopped
+    logging: *default-logging

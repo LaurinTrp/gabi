@@ -4,6 +4,11 @@ x-gabi-spark: &gabi-spark
   build:
     context: ./spark
   image: gabi-spark:3.5
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
 
 services:
   spark-master:
@@ -44,6 +49,11 @@ services:
       SPARK_NO_DAEMONIZE: "true"
       SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-2}
       SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-2G}
+      # Delete work/app-* dirs of finished apps (each spark-join restart leaves one behind).
+      SPARK_WORKER_OPTS: >-
+        -Dspark.worker.cleanup.enabled=true
+        -Dspark.worker.cleanup.interval=3600
+        -Dspark.worker.cleanup.appDataTtl=86400
     command:
       [
         "/opt/spark/bin/spark-class",
@@ -69,6 +79,11 @@ services:
       SPARK_NO_DAEMONIZE: "true"
       SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-2}
       SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-2G}
+      # Delete work/app-* dirs of finished apps (each spark-join restart leaves one behind).
+      SPARK_WORKER_OPTS: >-
+        -Dspark.worker.cleanup.enabled=true
+        -Dspark.worker.cleanup.interval=3600
+        -Dspark.worker.cleanup.appDataTtl=86400
     command:
       [
         "/opt/spark/bin/spark-class",

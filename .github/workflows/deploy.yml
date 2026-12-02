@@ -35,6 +35,11 @@ jobs:
         run: |
           ssh server "cd ~/gabi && git pull origin main && docker compose up -d --build --remove-orphans"
 
+      # Every --build leaves the previous images untagged and grows the build cache.
+      - name: Prune old images and build cache
+        run: |
+          ssh server "docker image prune -f && docker builder prune -af --filter until=72h && docker system df"
+
       - name: Show status
         run: |
           ssh server "cd ~/gabi && git log -1 --oneline && docker compose ps"
