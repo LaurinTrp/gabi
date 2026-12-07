@@ -35,8 +35,8 @@ services:
       - "127.0.0.1:8081:8080"
       - "127.0.0.1:7077:7077"
     volumes:
-      - spark-data:/opt/spark/work
-      - lake-data:/lake
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/spark-work:/opt/spark/work
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/lake:/lake
     restart: unless-stopped
 
   spark-worker-1:
@@ -65,11 +65,11 @@ services:
         "${SPARK_WORKER_MEMORY:-2G}",
       ]
     volumes:
-      - spark-data:/opt/spark/work
-      - lake-data:/lake
-      # Executors write the stream-join state store here; it must be the same volume as
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/spark-work:/opt/spark/work
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/lake:/lake
+      # Executors write the stream-join state store here; it must be the same host dir as
       # spark-join's /checkpoints, or state lands in the throwaway container layer.
-      - spark-checkpoints:/checkpoints
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/spark-checkpoints:/checkpoints
     restart: unless-stopped
 
   spark-worker-2:
@@ -98,11 +98,11 @@ services:
         "${SPARK_WORKER_MEMORY:-2G}",
       ]
     volumes:
-      - spark-data:/opt/spark/work
-      - lake-data:/lake
-      # Executors write the stream-join state store here; it must be the same volume as
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/spark-work:/opt/spark/work
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/lake:/lake
+      # Executors write the stream-join state store here; it must be the same host dir as
       # spark-join's /checkpoints, or state lands in the throwaway container layer.
-      - spark-checkpoints:/checkpoints
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/spark-checkpoints:/checkpoints
     restart: unless-stopped
 
   spark-join:
@@ -128,9 +128,14 @@ services:
       LAKE_BASE: /lake
       JOIN_LOOKBACK_MINUTES: ${JOIN_LOOKBACK_MINUTES:-30}
       STARTING_OFFSETS: ${SPARK_STARTING_OFFSETS:-latest}
+      # One micro-batch per interval instead of back-to-back batches; each batch writes
+      # checkpoint/state files and ClickHouse parts. Fetchers poll every 60 s anyway.
+      TRIGGER_INTERVAL: ${SPARK_TRIGGER_INTERVAL:-1 minute}
+      # Parquet copy of every batch; ClickHouse already holds the same rows.
+      LAKE_ENABLED: ${LAKE_ENABLED:-true}
     volumes:
-      - spark-checkpoints:/checkpoints
-      - lake-data:/lake
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/spark-checkpoints:/checkpoints
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/lake:/lake
     restart: unless-stopped
 
   # One-off: docker compose run --rm spark-backfill
@@ -156,9 +161,4 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me}
       JOIN_LOOKBACK_MINUTES: ${JOIN_LOOKBACK_MINUTES:-30}
     volumes:
-      - ${DATA_DIR:-/data}/raw:/raw:ro
-
-volumes:
-  lake-data:
-  spark-data:
-  spark-checkpoints:
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/raw:/raw:ro

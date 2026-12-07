@@ -6,6 +6,11 @@ Siehe [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Stack starten
 
+Vorher `.env_example` nach `.env` kopieren und `DATA_DIR` auf einen Ordner auf der HDD setzen.
+Alle persistenten Daten (Kafka, ClickHouse, Postgres, Rohdaten-Archiv, Parquet-Lake,
+Spark-Checkpoints) landen dort; ohne `DATA_DIR` bricht `docker compose` ab, statt still
+auf die Boot-SSD zu schreiben.
+
 ```bash
 ./scripts/apply_clickhouse_schema.sh
 docker compose up -d --build

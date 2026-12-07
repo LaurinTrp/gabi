@@ -4,8 +4,10 @@ include:
   - path: analytics/docker-compose.yml
     project_directory: .
 
-# Persistent data lives on the host under ${DATA_DIR:-/data}:
+# All persistent data lives on the host under $DATA_DIR (required, set it in .env).
+# Point it at the HDD so the boot SSD only carries the OS:
 #   kafka/  postgres/  clickhouse/  raw/<topic>/<YYYY-MM-DD>.jsonl (fetcher archive)
+#   lake/  spark-work/  spark-checkpoints/
 
 # Docker's json-file driver never rotates by default; cap each container at 30 MB of logs.
 x-logging: &default-logging
@@ -23,9 +25,9 @@ services:
     command:
       - sh
       - -c
-      - mkdir -p /data/kafka /data/postgres /data/clickhouse /data/raw && chown -R 1000:1000 /data/kafka
+      - mkdir -p /data/kafka /data/postgres /data/clickhouse /data/raw /data/lake /data/spark-work /data/spark-checkpoints && chown -R 1000:1000 /data/kafka
     volumes:
-      - ${DATA_DIR:-/data}:/data
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}:/data
     restart: "no"
     logging: *default-logging
 
@@ -55,7 +57,7 @@ services:
       # Without this the image writes to /tmp/kraft-combined-logs and ignores the mount below.
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
-      - ${DATA_DIR:-/data}/kafka:/var/lib/kafka/data
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/kafka:/var/lib/kafka/data
     restart: unless-stopped
     logging: *default-logging
 
@@ -85,7 +87,7 @@ services:
       data-init:
         condition: service_completed_successfully
     volumes:
-      - ${DATA_DIR:-/data}/postgres:/var/lib/postgresql/data
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/postgres:/var/lib/postgresql/data
     restart: unless-stopped
     logging: *default-logging
 
@@ -109,9 +111,10 @@ services:
       data-init:
         condition: service_completed_successfully
     volumes:
-      - ${DATA_DIR:-/data}/clickhouse:/var/lib/clickhouse
+      - ${DATA_DIR:?Set DATA_DIR in .env to a folder on the HDD, e.g. /mnt/hdd/gabi}/clickhouse:/var/lib/clickhouse
       - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
       - ./clickhouse/config.d/system_logs.xml:/etc/clickhouse-server/config.d/system_logs.xml:ro
+      - ./clickhouse/config.d/logging.xml:/etc/clickhouse-server/config.d/logging.xml:ro
     restart: unless-stopped
     logging: *default-logging
 

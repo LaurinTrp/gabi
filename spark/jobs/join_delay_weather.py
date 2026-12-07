@@ -152,10 +152,16 @@ def write_jdbc(df: DataFrame, table: str) -> None:
     )
 
 
+def lake_enabled() -> bool:
+    return env("LAKE_ENABLED", "true").lower() in ("1", "true", "yes")
+
+
 def write_lake(df: DataFrame, path: str) -> None:
-    if df.rdd.isEmpty():
+    if not lake_enabled() or df.rdd.isEmpty():
         return
-    df.write.mode("append").parquet(path)
+    # One file per batch instead of one per partition (3 Kafka / 6 shuffle partitions):
+    # batches are a few hundred rows, so splitting them only multiplies tiny files.
+    df.coalesce(1).write.mode("append").parquet(path)
 
 
 def write_dq(spark: SparkSession, rows: list[dict]) -> None:
@@ -269,6 +275,9 @@ def main() -> None:
     lake = env("LAKE_BASE", "s3a://gabi/lake").rstrip("/")
     # Local checkpoints are more reliable on first boot than S3A.
     checkpoint = env("CHECKPOINT_BASE", "/checkpoints").rstrip("/")
+    # Without a trigger Spark starts the next micro-batch as soon as the last one ends;
+    # every batch writes offset/commit/state files and new ClickHouse parts.
+    trigger = env("TRIGGER_INTERVAL", "1 minute")
 
     spark = build_spark()
     spark.sparkContext.setLogLevel(env("SPARK_LOG_LEVEL", "WARN"))
@@ -354,18 +363,21 @@ def main() -> None:
     (
         iris_out.writeStream.outputMode("append")
         .option("checkpointLocation", f"{checkpoint}/iris_stops")
+        .trigger(processingTime=trigger)
         .foreachBatch(iris_batch)
         .start()
     )
     (
         weather_out.writeStream.outputMode("append")
         .option("checkpointLocation", f"{checkpoint}/weather_observations")
+        .trigger(processingTime=trigger)
         .foreachBatch(weather_batch)
         .start()
     )
     (
         joined.writeStream.outputMode("append")
         .option("checkpointLocation", f"{checkpoint}/delay_weather_fact")
+        .trigger(processingTime=trigger)
         .foreachBatch(fact_batch)
         .start()
     )

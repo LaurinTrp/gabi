@@ -1,0 +1,12 @@
+<!--
+  The clickhouse-server image logs at trace level to /var/log/clickhouse-server,
+  which sits in the container layer (boot disk), not in the data volume.
+  Warnings and errors are enough here; `docker logs clickhouse` still shows them.
+-->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+        <size>100M</size>
+        <count>3</count>
+    </logger>
+</clickhouse>
